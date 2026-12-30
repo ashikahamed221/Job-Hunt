@@ -45,7 +45,6 @@ export const getSingleJobService = async (jobId, userId) => {
 
 // Update Job
 
-
 export const updateJobService = async (jobId, userId, updateData) => {
   const updatedJob = await Job.findOneAndUpdate(
     {
