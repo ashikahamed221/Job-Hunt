@@ -7,30 +7,30 @@ import {
   Select,
   SimpleGrid,
   Stack,
+  Text,
   TextInput,
   Textarea,
 } from '@mantine/core';
 import { DateInput } from '@mantine/dates';
 import { BriefcaseBusiness, Building2, MapPin } from 'lucide-react';
-import { toDateInputValue, toStoredDate } from '../../data/sampleApplications.js';
+import { toDateInputValue, toStoredDate } from '../../utils/applicationDates.js';
 
 const applicationStatuses = [
   'Saved',
   'Applied',
   'Interviewing',
   'Rejected',
-  'No Response',
 ];
 
 function createFormValues(application) {
   return {
     company: application?.company || '',
     role: application?.role || '',
+    location: application?.location || '',
     skillsRequired: application?.skillsRequired || '',
     experience: application?.experience || '',
     batch: application?.batch || '',
     ctc: application?.ctc || '',
-    location: application?.location || '',
     applicationLink: application?.applicationLink || '',
     jobDescription: application?.jobDescription || '',
     appliedDate: toDateInputValue(application?.appliedDate) || new Date(),
@@ -45,6 +45,7 @@ function validateJob(values) {
   if (!values.company.trim()) errors.company = 'Enter the company name.';
   if (!values.role.trim()) errors.role = 'Enter the job role.';
   if (!values.location.trim()) errors.location = 'Enter the job location.';
+  if (!values.experience.trim()) errors.experience = 'Enter the required experience.';
 
   if (values.applicationLink.trim()) {
     try {
@@ -79,7 +80,7 @@ function validateJob(values) {
   return errors;
 }
 
-function AddEditJobModal({ opened, application, onClose, onSave }) {
+function AddEditJobModal({ opened, application, onClose, onSave, loading = false, submitError = '' }) {
   const [values, setValues] = useState(() => createFormValues(application));
   const [errors, setErrors] = useState({});
 
@@ -134,6 +135,7 @@ function AddEditJobModal({ opened, application, onClose, onSave }) {
               scrollbarSize={8}
             >
               <Stack gap="md" pr="xs">
+                {submitError && <Text c="red" size="sm" role="alert">{submitError}</Text>}
                 <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
             <TextInput
               name="company"
@@ -158,6 +160,17 @@ function AddEditJobModal({ opened, application, onClose, onSave }) {
               required
             />
             <TextInput
+              name="location"
+              label="Location"
+              placeholder="City, state or Remote"
+              leftSection={<MapPin size={16} />}
+              leftSectionPointerEvents="none"
+              value={values.location}
+              onChange={handleInputChange}
+              error={errors.location}
+              required
+            />
+            <TextInput
               name="skillsRequired"
               label="Skills Required"
               placeholder="React, communication, SQL"
@@ -170,6 +183,8 @@ function AddEditJobModal({ opened, application, onClose, onSave }) {
               placeholder="e.g. 0–2 years"
               value={values.experience}
               onChange={handleInputChange}
+              error={errors.experience}
+              required
             />
             <TextInput
               name="batch"
@@ -184,17 +199,6 @@ function AddEditJobModal({ opened, application, onClose, onSave }) {
               placeholder="e.g. $85,000/year"
               value={values.ctc}
               onChange={handleInputChange}
-            />
-            <TextInput
-              name="location"
-              label="Location"
-              placeholder="City, state or Remote"
-              leftSection={<MapPin size={16} />}
-              leftSectionPointerEvents="none"
-              value={values.location}
-              onChange={handleInputChange}
-              error={errors.location}
-              required
             />
             <TextInput
               name="applicationLink"
@@ -248,7 +252,7 @@ function AddEditJobModal({ opened, application, onClose, onSave }) {
                   <Button type="button" variant="default" onClick={onClose}>
                     Cancel
                   </Button>
-                  <Button type="submit" color="indigo">
+                  <Button type="submit" color="indigo" loading={loading} disabled={loading}>
                     {application ? 'Save Changes' : 'Save Job'}
                   </Button>
                 </Group>

@@ -4,19 +4,30 @@ import DashboardLayout from '../layouts/DashboardLayout.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
 import SignupPage from '../pages/SignupPage.jsx';
 import DashboardPage from '../pages/DashboardPage.jsx';
+import AuthGate from '../components/auth/AuthGate.jsx';
 
 const router = createBrowserRouter([
   {
-    element: <AuthLayout />,
+    element: <AuthGate publicOnly />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/signup', element: <SignupPage /> },
+      {
+        element: <AuthLayout />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/signup', element: <SignupPage /> },
+        ],
+      },
     ],
   },
   {
-    path: '/dashboard',
-    element: <DashboardLayout />,
-    children: [{ index: true, element: <DashboardPage /> }],
+    element: <AuthGate />,
+    children: [
+      {
+        path: '/dashboard',
+        element: <DashboardLayout />,
+        children: [{ index: true, element: <DashboardPage /> }],
+      },
+    ],
   },
   { path: '/', element: <Navigate to="/login" replace /> },
   { path: '*', element: <Navigate to="/login" replace /> },

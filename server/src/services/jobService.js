@@ -117,6 +117,7 @@ export const searchJobsService = async (
     $or: [
       { companyName: { $regex: keyword, $options: "i" } },
       { role: { $regex: keyword, $options: "i" } },
+      { location: { $regex: keyword, $options: "i" } },
     ],
   };
 

@@ -1,11 +1,10 @@
 import { Anchor, Badge, Grid, Modal, Stack, Text } from '@mantine/core';
-import { formatApplicationDate } from '../../data/sampleApplications.js';
+import { formatApplicationDate } from '../../utils/applicationDates.js';
 
 const statusColors = {
   Applied: 'blue',
   Interviewing: 'violet',
   Rejected: 'red',
-  'No Response': 'gray',
   Saved: 'indigo',
 };
 
@@ -20,10 +19,10 @@ function DetailItem({ label, children, span = 6 }) {
   );
 }
 
-function ApplicationDetailsModal({ application, opened, onClose }) {
+function ApplicationDetailsModal({ application, opened, onClose, loading = false, error = '' }) {
   return (
     <Modal
-      opened={opened && Boolean(application)}
+      opened={opened}
       onClose={onClose}
       title="Application details"
       centered
@@ -31,7 +30,9 @@ function ApplicationDetailsModal({ application, opened, onClose }) {
       radius="md"
       scrollAreaComponent="div"
     >
-      {application && (
+      {loading ? <Text c="dimmed" py="md">Loading application details…</Text> : error ? (
+        <Text c="red" py="md">{error}</Text>
+      ) : application && (
         <Stack gap="lg">
           <Stack gap={4}>
             <Text size="xl" fw={650}>{application.company}</Text>

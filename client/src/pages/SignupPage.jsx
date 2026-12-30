@@ -12,7 +12,8 @@ import {
   Title,
 } from '@mantine/core';
 import { LockKeyhole, Mail, UserRound } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/useAuth.js';
 
 const initialValues = {
   fullName: '',
@@ -50,16 +51,19 @@ function validateSignup(values) {
 }
 
 function SignupPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState({});
-  const [isFormValid, setIsFormValid] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   function handleChange(event) {
     const { name, value } = event.currentTarget;
     const nextValues = { ...values, [name]: value };
 
     setValues(nextValues);
-    setIsFormValid(false);
+    setServerError('');
 
     setErrors((currentErrors) => ({
       ...currentErrors,
@@ -68,12 +72,39 @@ function SignupPage() {
     }));
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
     const nextErrors = validateSignup(values);
 
     setErrors(nextErrors);
-    setIsFormValid(Object.keys(nextErrors).length === 0);
+
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setServerError('');
+    setIsSubmitting(true);
+
+    try {
+      await register({
+        name: values.fullName.trim(),
+        email: values.email.trim(),
+        password: values.password,
+        confirmPassword: values.confirmPassword,
+      });
+      navigate('/login', {
+        replace: true,
+        state: {
+          authNotice: {
+            color: 'teal',
+            title: 'Account created',
+            message: 'Your account has been created. Sign in to continue.',
+          },
+        },
+      });
+    } catch (error) {
+      setServerError(error.message);
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -85,6 +116,12 @@ function SignupPage() {
             Get organized and stay on top of every opportunity.
           </Text>
         </Stack>
+
+        {serverError && (
+          <Notification color="red" title="Could not create account" withCloseButton>
+            {serverError}
+          </Notification>
+        )}
 
         <form onSubmit={handleSubmit} noValidate>
           <Stack gap="md">
@@ -145,15 +182,18 @@ function SignupPage() {
               radius="md"
             />
 
-            <Button type="submit" fullWidth size="md" radius="md" color="indigo" mt="xs">
+            <Button
+              type="submit"
+              fullWidth
+              size="md"
+              radius="md"
+              color="indigo"
+              mt="xs"
+              loading={isSubmitting}
+              disabled={isSubmitting}
+            >
               Create Account
             </Button>
-
-            {isFormValid && (
-              <Notification color="teal" title="Form is valid" withCloseButton={false}>
-                Account creation is not connected yet.
-              </Notification>
-            )}
           </Stack>
         </form>
 

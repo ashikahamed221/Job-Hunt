@@ -14,6 +14,7 @@ export const createJob = async (req, res) => {
     const {
       companyName,
       role,
+      location,
       skills,
       experience,
       batch,
@@ -26,10 +27,10 @@ export const createJob = async (req, res) => {
     } = req.body;
 
     // Validate required fields
-    if (!companyName || !role || !experience || !status) {
+    if (!companyName || !role || typeof location !== "string" || !location.trim() || !experience || !status) {
       return res.status(400).json({
         success: false,
-        message: "Company name, role, experience and status are required",
+        message: "Company name, role, location, experience and status are required",
       });
     }
 
@@ -46,6 +47,7 @@ export const createJob = async (req, res) => {
     const job = await createJobService(req.user._id, {
       companyName,
       role,
+      location,
       skills,
       experience,
       batch,
@@ -157,6 +159,7 @@ export const updateJob = async (req, res) => {
     const allowedFields = [
       "companyName",
       "role",
+      "location",
       "skills",
       "experience",
       "batch",
@@ -176,6 +179,16 @@ export const updateJob = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: `Invalid fields: ${invalidFields.join(", ")}`,
+      });
+    }
+
+    if (
+      updateData.location !== undefined &&
+      (typeof updateData.location !== "string" || !updateData.location.trim())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Job location cannot be empty",
       });
     }
 

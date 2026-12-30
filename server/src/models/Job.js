@@ -23,6 +23,12 @@ const jobSchema = new mongoose.Schema(
       trim: true,
     },
 
+    location: {
+      type: String,
+      required: [true, "Job location is required"],
+      trim: true,
+    },
+
     skills: {
       type: [String],
       default: [],

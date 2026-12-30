@@ -7,14 +7,13 @@ import {
   Send,
 } from 'lucide-react';
 
-function ApplicationStats({ applications }) {
-  const countByStatus = (status) => applications.filter((application) => application.status === status).length;
+function ApplicationStats({ stats }) {
   const statistics = [
-    { label: 'Total Applications', value: applications.length, note: 'Across your job search', color: 'indigo', icon: BriefcaseBusiness },
-    { label: 'Applied', value: countByStatus('Applied'), note: 'Applications submitted', color: 'blue', icon: Send },
-    { label: 'Interviewing', value: countByStatus('Interviewing'), note: 'Keep the momentum going', color: 'violet', icon: CalendarClock },
-    { label: 'Rejected', value: countByStatus('Rejected'), note: 'Every step is progress', color: 'red', icon: CircleX },
-    { label: 'No Response', value: countByStatus('No Response'), note: 'Waiting to hear back', color: 'gray', icon: Clock3 },
+    { label: 'Total Applications', value: stats?.totalJobs ?? 0, note: 'Across your job search', color: 'indigo', icon: BriefcaseBusiness },
+    { label: 'Applied', value: stats?.applied ?? 0, note: 'Applications submitted', color: 'blue', icon: Send },
+    { label: 'Interviewing', value: stats?.interviewing ?? 0, note: 'Keep the momentum going', color: 'violet', icon: CalendarClock },
+    { label: 'Rejected', value: stats?.rejected ?? 0, note: 'Every step is progress', color: 'red', icon: CircleX },
+    { label: 'No Response', value: 0, note: 'Not tracked by the API yet', color: 'gray', icon: Clock3 },
   ];
 
   return (

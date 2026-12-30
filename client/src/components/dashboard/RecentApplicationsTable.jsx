@@ -10,18 +10,17 @@ import {
   Table,
   Text,
 } from '@mantine/core';
-import { Ellipsis, Eye, MapPin, Pencil } from 'lucide-react';
-import { formatApplicationDate } from '../../data/sampleApplications.js';
+import { Ellipsis, Eye, MapPin, Pencil, Trash2 } from 'lucide-react';
+import { formatApplicationDate } from '../../utils/applicationDates.js';
 
 const statusColors = {
   Applied: 'blue',
   Interviewing: 'violet',
   Rejected: 'red',
-  'No Response': 'gray',
   Saved: 'indigo',
 };
 
-function RecentApplicationsTable({ applications, title = 'Recent Applications', onView, onEdit }) {
+function RecentApplicationsTable({ applications, title = 'Recent Applications', onView, onEdit, onDelete, loading = false, error = '' }) {
   return (
     <Card withBorder radius="md" p={0} className="dashboard-applications-card">
       <Group justify="space-between" align="center" p="md" className="dashboard-table-heading">
@@ -33,19 +32,20 @@ function RecentApplicationsTable({ applications, title = 'Recent Applications', 
       </Group>
 
       <Box className="dashboard-table-scroll">
-        <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover miw={760}>
+        <Table verticalSpacing="sm" horizontalSpacing="md" highlightOnHover miw={900}>
           <Table.Thead>
             <Table.Tr>
               <Table.Th>Company</Table.Th>
               <Table.Th>Job Role</Table.Th>
               <Table.Th>Location</Table.Th>
               <Table.Th>Applied Date</Table.Th>
+              <Table.Th>Application Deadline</Table.Th>
               <Table.Th>Status</Table.Th>
               <Table.Th aria-label="Actions" />
             </Table.Tr>
           </Table.Thead>
           <Table.Tbody>
-            {applications.length > 0 ? applications.map((application) => (
+              {!loading && applications.length > 0 ? applications.map((application) => (
               <Table.Tr key={application.id}>
                 <Table.Td>
                   <Group gap="sm" wrap="nowrap">
@@ -61,10 +61,11 @@ function RecentApplicationsTable({ applications, title = 'Recent Applications', 
                 <Table.Td>
                   <Group gap={5} wrap="nowrap" c="dimmed">
                     <MapPin size={14} />
-                    <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>{application.location}</Text>
+                    <Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>{application.location || '—'}</Text>
                   </Group>
                 </Table.Td>
                 <Table.Td><Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>{formatApplicationDate(application.appliedDate)}</Text></Table.Td>
+                <Table.Td><Text size="sm" c="dimmed" style={{ whiteSpace: 'nowrap' }}>{formatApplicationDate(application.deadline)}</Text></Table.Td>
                 <Table.Td>
                   <Badge color={statusColors[application.status] || 'gray'} variant="light" radius="sm">
                     {application.status}
@@ -84,15 +85,18 @@ function RecentApplicationsTable({ applications, title = 'Recent Applications', 
                       <Menu.Item leftSection={<Pencil size={15} />} onClick={() => onEdit(application)}>
                         Edit details
                       </Menu.Item>
+                      <Menu.Item color="red" leftSection={<Trash2 size={15} />} onClick={() => onDelete(application)}>
+                        Delete application
+                      </Menu.Item>
                     </Menu.Dropdown>
                   </Menu>
                 </Table.Td>
               </Table.Tr>
             )) : (
               <Table.Tr>
-                <Table.Td colSpan={6}>
+                <Table.Td colSpan={7}>
                   <Text c="dimmed" ta="center" py="xl" size="sm">
-                    No applications match your search.
+                    {loading ? 'Loading applications…' : (error || 'No applications found.')}
                   </Text>
                 </Table.Td>
               </Table.Tr>
