@@ -7,7 +7,7 @@ function toAuthError(error, fallbackMessage) {
   let message;
 
   if (!error?.response) {
-    message = 'Something went wrong while contacting Campus Connect. Please try again.';
+    message = 'Something went wrong while contacting Job Connect. Please try again.';
   } else if (status >= 500) {
     message = 'The server is temporarily unavailable. Please try again.';
   } else {

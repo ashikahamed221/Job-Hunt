@@ -2,6 +2,7 @@ import { Group, Notification, Pagination, Stack, Text, Title } from '@mantine/co
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import ApplicationStats from '../components/dashboard/ApplicationStats.jsx';
 import RecentApplicationsTable from '../components/dashboard/RecentApplicationsTable.jsx';
+import { toDateInputValue, toStoredDate } from '../utils/applicationDates.js';
 
 const viewTitles = {
   overview: 'Recent Applications',
@@ -18,6 +19,8 @@ function DashboardPage() {
     applications,
     stats,
     searchQuery,
+    currentMonthFilter,
+    dateRangeFilter,
     loading,
     loadError,
     page,
@@ -30,9 +33,25 @@ function DashboardPage() {
   const currentView = searchParams.get('view') || 'overview';
   const title = viewTitles[currentView] || viewTitles.overview;
   const hasSearch = Boolean(searchQuery.trim());
-  const visibleApplications = hasSearch
-    ? applications.filter((application) => `${application.company} ${application.role}`.toLowerCase().includes(searchQuery.trim().toLowerCase()))
-    : applications;
+  const visibleApplications = applications.filter((application) => {
+    if (hasSearch && !`${application.company} ${application.role}`.toLowerCase().includes(searchQuery.trim().toLowerCase())) {
+      return false;
+    }
+    const appliedDate = toDateInputValue(application.appliedDate);
+    if (currentMonthFilter) {
+      const now = new Date();
+      if (!appliedDate || appliedDate.getMonth() !== now.getMonth() || appliedDate.getFullYear() !== now.getFullYear()) {
+        return false;
+      }
+    }
+    const [rangeStart, rangeEnd] = dateRangeFilter || [];
+    if (rangeStart && rangeEnd) {
+      if (!appliedDate || toStoredDate(appliedDate) < toStoredDate(rangeStart) || toStoredDate(appliedDate) > toStoredDate(rangeEnd)) {
+        return false;
+      }
+    }
+    return true;
+  });
 
   const table = (
     <>
@@ -51,8 +70,10 @@ function DashboardPage() {
           <Pagination value={page} onChange={onPageChange} total={totalPages} size="sm" />
         </Group>
       )}
-      {!loading && visibleApplications.length === 0 && !loadError && hasSearch && (
-        <Text size="sm" c="dimmed" ta="center">No applications match “{searchQuery.trim()}”.</Text>
+      {!loading && visibleApplications.length === 0 && !loadError && (hasSearch || currentMonthFilter || dateRangeFilter?.[0]) && (
+        <Text size="sm" c="dimmed" ta="center">
+          {hasSearch ? `No applications match “${searchQuery.trim()}” and the selected date filters.` : 'No applications match the selected date range.'}
+        </Text>
       )}
     </>
   );

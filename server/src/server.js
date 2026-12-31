@@ -27,7 +27,7 @@ app.use(cookieParser());
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
-    message: "Campus Connect API is running",
+    message: "Job Connect API is running",
   });
 });
 

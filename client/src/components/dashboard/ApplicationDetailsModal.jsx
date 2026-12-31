@@ -1,4 +1,4 @@
-import { Anchor, Badge, Grid, Modal, Stack, Text } from '@mantine/core';
+import { Anchor, Badge, Grid, List, Modal, Stack, Text } from '@mantine/core';
 import { formatApplicationDate } from '../../utils/applicationDates.js';
 
 const statusColors = {
@@ -14,6 +14,29 @@ function DetailItem({ label, children, span = 6 }) {
       <Stack gap={3}>
         <Text size="xs" c="dimmed" fw={600} tt="uppercase">{label}</Text>
         <Text size="sm">{children || '—'}</Text>
+      </Stack>
+    </Grid.Col>
+  );
+}
+
+function getBulletItems(value) {
+  const values = Array.isArray(value) ? value : String(value || '').split(/\r?\n|•|·|;/);
+  return values
+    .map((item) => String(item).replace(/^\s*(?:[-*•]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean);
+}
+
+function BulletDetail({ label, value, span = 6 }) {
+  const items = getBulletItems(value);
+  return (
+    <Grid.Col span={{ base: 12, sm: span }}>
+      <Stack gap={3}>
+        <Text size="xs" c="dimmed" fw={600} tt="uppercase">{label}</Text>
+        {items.length ? (
+          <List size="sm" spacing={4} withPadding>
+            {items.map((item, index) => <List.Item key={`${index}-${item}`}>{item}</List.Item>)}
+          </List>
+        ) : <Text size="sm">—</Text>}
       </Stack>
     </Grid.Col>
   );
@@ -47,7 +70,7 @@ function ApplicationDetailsModal({ application, opened, onClose, loading = false
           </Stack>
 
           <Grid gutter="lg">
-            <DetailItem label="Skills Required">{application.skillsRequired}</DetailItem>
+            <BulletDetail label="Skills Required" value={application.skillsRequired} />
             <DetailItem label="Experience">{application.experience}</DetailItem>
             <DetailItem label="Batch">{application.batch}</DetailItem>
             <DetailItem label="CTC / LPA">{application.ctc}</DetailItem>
@@ -61,9 +84,7 @@ function ApplicationDetailsModal({ application, opened, onClose, loading = false
                 </Anchor>
               ) : '—'}
             </DetailItem>
-            <DetailItem label="Job Description" span={12}>
-              {application.jobDescription}
-            </DetailItem>
+            <BulletDetail label="Job Description" value={application.jobDescription} span={12} />
           </Grid>
         </Stack>
       )}

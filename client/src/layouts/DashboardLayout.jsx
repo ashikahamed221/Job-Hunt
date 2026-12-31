@@ -13,7 +13,8 @@ import {
   TextInput,
 } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
-import { Plus, Search } from 'lucide-react';
+import { CalendarDays, CalendarRange, Plus, Search } from 'lucide-react';
+import { DatePickerInput } from '@mantine/dates';
 import { Outlet, useNavigate, useSearchParams } from 'react-router-dom';
 import DashboardNav from '../components/navigation/DashboardNav.jsx';
 import UserProfileMenu from '../components/navigation/UserProfileMenu.jsx';
@@ -33,12 +34,14 @@ import {
 import { useAuth } from '../context/useAuth.js';
 
 const headerStyles = `
-.cc-header { display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"brand action" "search search"; align-content:center; align-items:center; gap:10px 12px; height:100%; padding:0 var(--mantine-spacing-sm); }
+.cc-header { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-areas:"brand action" "search search" "month custom"; align-content:center; align-items:center; gap:8px 10px; height:100%; padding:0 var(--mantine-spacing-sm); }
 .cc-header-brand { grid-area:brand; min-width:0; }
 .cc-header-search { grid-area:search; min-width:0; }
+.cc-header-current-month { grid-area:month; min-width:0; }
+.cc-header-custom-range { grid-area:custom; min-width:0; }
 .cc-header-action { grid-area:action; justify-self:end; }
 @media (min-width:48em) { .cc-header { padding:0 var(--mantine-spacing-lg); } }
-@media (min-width:62em) { .cc-header { grid-template-columns:minmax(0,420px) 1fr; grid-template-areas:"search action"; } .cc-header-brand { display:none!important; } }
+@media (min-width:62em) { .cc-header { grid-template-columns:minmax(240px,1fr) 150px 170px auto; grid-template-areas:"search month custom action"; } .cc-header-brand { display:none!important; } }
 @media (min-width:75em) { .cc-header { padding:0 var(--mantine-spacing-xl); } }
 `;
 
@@ -57,6 +60,10 @@ function DashboardLayout() {
   const [navbarOpened, { toggle: toggleNavbar, close: closeNavbar }] = useDisclosure(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [currentMonthFilter, setCurrentMonthFilter] = useState(false);
+  const [dateRangeFilter, setDateRangeFilter] = useState([null, null]);
+  const [customRangeDraft, setCustomRangeDraft] = useState([null, null]);
+  const [dateRangeModalOpened, setDateRangeModalOpened] = useState(false);
   const [applications, setApplications] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -73,6 +80,7 @@ function DashboardLayout() {
   const [deleting, setDeleting] = useState(false);
   const [notice, setNotice] = useState(null);
   const activeSearch = viewStatuses[currentView] ? '' : debouncedSearch;
+  const hasDateFilter = currentMonthFilter || Boolean(dateRangeFilter[0] && dateRangeFilter[1]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(searchQuery.trim()), 350);
@@ -89,6 +97,20 @@ function DashboardLayout() {
         const pagination = { page: currentView === 'overview' ? 1 : page, limit: currentView === 'overview' ? 5 : 10 };
         if (viewStatuses[currentView]) {
           result = { jobs: await filterJobs(viewStatuses[currentView]), totalPages: 1 };
+        } else if (hasDateFilter) {
+          const fetchPage = (requestedPage) => (activeSearch
+            ? searchJobs(activeSearch, { page: requestedPage, limit: 100 })
+            : getAllJobs({ page: requestedPage, limit: 100 }));
+          const firstPage = await fetchPage(1);
+          const remainingPages = await Promise.all(
+            Array.from({ length: Math.max(0, (firstPage.totalPages || 1) - 1) }, (_, index) => (
+              fetchPage(activeSearch || undefined, { page: index + 2, limit: 100 })
+            )),
+          );
+          result = {
+            jobs: [...(firstPage.jobs || []), ...remainingPages.flatMap((pageResult) => pageResult.jobs || [])],
+            totalPages: 1,
+          };
         } else if (activeSearch) {
           result = await searchJobs(activeSearch, pagination);
         } else {
@@ -120,7 +142,7 @@ function DashboardLayout() {
     }
     loadDashboardData();
     return () => { active = false; };
-  }, [currentView, activeSearch, page, refreshKey, refreshCurrentUser]);
+  }, [currentView, activeSearch, hasDateFilter, page, refreshKey, refreshCurrentUser]);
 
   function openNewJobForm() {
     setJobSubmitError('');
@@ -199,7 +221,7 @@ function DashboardLayout() {
   return (
     <AppShell
       layout="alt"
-      header={{ height: { base: 112, md: 72 } }}
+      header={{ height: { base: 150, lg: 72 } }}
       navbar={{ width: 252, breakpoint: 'md', collapsed: { mobile: true } }}
       padding={{ base: 'sm', sm: 'lg', lg: 'xl' }}
     >
@@ -208,7 +230,7 @@ function DashboardLayout() {
         <Box className="cc-header">
           <Group className="cc-header-brand" gap="sm" wrap="nowrap">
             <Burger opened={navbarOpened} onClick={toggleNavbar} hiddenFrom="md" size="sm" aria-label="Toggle navigation" />
-            <Text size="md" fw={700} truncate>Campus Connect</Text>
+            <Text size="md" fw={700} truncate>Job Connect</Text>
           </Group>
           <TextInput
             className="cc-header-search"
@@ -221,8 +243,37 @@ function DashboardLayout() {
             radius="md"
             size="sm"
           />
+          <Button
+            className="cc-header-current-month"
+            variant={currentMonthFilter ? 'light' : 'default'}
+            color={currentMonthFilter ? 'indigo' : 'gray'}
+            leftSection={<CalendarDays size={16} />}
+            size="sm"
+            radius="md"
+            onClick={() => {
+              setCurrentMonthFilter((active) => !active);
+              setDateRangeFilter([null, null]);
+              setPage(1);
+            }}
+          >
+            Current Month
+          </Button>
+          <Button
+            className="cc-header-custom-range"
+            variant={dateRangeFilter[0] && dateRangeFilter[1] ? 'light' : 'default'}
+            color={dateRangeFilter[0] && dateRangeFilter[1] ? 'indigo' : 'gray'}
+            leftSection={<CalendarRange size={16} />}
+            size="sm"
+            radius="md"
+            onClick={() => {
+              setCustomRangeDraft(dateRangeFilter);
+              setDateRangeModalOpened(true);
+            }}
+          >
+            Custom Range
+          </Button>
           <Button className="cc-header-action" leftSection={<Plus size={17} />} color="indigo" radius="md" size="sm" onClick={openNewJobForm}>
-            Add Job
+            Add Opportunity
           </Button>
         </Box>
       </AppShell.Header>
@@ -262,6 +313,8 @@ function DashboardLayout() {
           applications,
           stats,
           searchQuery,
+          currentMonthFilter,
+          dateRangeFilter,
           loading,
           loadError,
           page,
@@ -289,6 +342,56 @@ function DashboardLayout() {
         error={viewState.error}
         onClose={() => setViewState({ opened: false, application: null, loading: false, error: '' })}
       />
+      <Modal
+        opened={dateRangeModalOpened}
+        onClose={() => setDateRangeModalOpened(false)}
+        title="Choose a date range"
+        centered
+        size="sm"
+        radius="md"
+      >
+        <Stack>
+          <DatePickerInput
+            type="range"
+            label="Start and end date"
+            placeholder="Select date range"
+            value={customRangeDraft}
+            onChange={setCustomRangeDraft}
+            numberOfColumns={1}
+            clearable
+          />
+          <Group justify="flex-end">
+            {dateRangeFilter[0] && dateRangeFilter[1] && (
+              <Button
+                variant="subtle"
+                color="gray"
+                mr="auto"
+                onClick={() => {
+                  setDateRangeFilter([null, null]);
+                  setCustomRangeDraft([null, null]);
+                  setPage(1);
+                  setDateRangeModalOpened(false);
+                }}
+              >
+                Clear range
+              </Button>
+            )}
+            <Button variant="default" onClick={() => setDateRangeModalOpened(false)}>Cancel</Button>
+            <Button
+              color="indigo"
+              disabled={!customRangeDraft[0] || !customRangeDraft[1]}
+              onClick={() => {
+                setDateRangeFilter(customRangeDraft);
+                setCurrentMonthFilter(false);
+                setPage(1);
+                setDateRangeModalOpened(false);
+              }}
+            >
+              Apply range
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
       <Modal opened={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="Delete application?" centered radius="md">
         <Stack>
           <Text size="sm" c="dimmed">This will permanently remove {deleteTarget?.company || 'this application'} from your account.</Text>

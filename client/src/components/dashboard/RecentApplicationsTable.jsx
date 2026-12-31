@@ -46,7 +46,19 @@ function RecentApplicationsTable({ applications, title = 'Recent Applications', 
           </Table.Thead>
           <Table.Tbody>
               {!loading && applications.length > 0 ? applications.map((application) => (
-              <Table.Tr key={application.id}>
+              <Table.Tr
+                key={application.id}
+                tabIndex={0}
+                aria-label={`View application for ${application.company}`}
+                style={{ cursor: 'pointer' }}
+                onClick={() => onView(application)}
+                onKeyDown={(event) => {
+                  if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                    event.preventDefault();
+                    onView(application);
+                  }
+                }}
+              >
                 <Table.Td>
                   <Group gap="sm" wrap="nowrap">
                     <Avatar color={application.color} variant="light" radius="md" size={36}>
@@ -74,7 +86,12 @@ function RecentApplicationsTable({ applications, title = 'Recent Applications', 
                 <Table.Td>
                   <Menu shadow="md" width={180} position="bottom-end" withinPortal>
                     <Menu.Target>
-                      <ActionIcon variant="subtle" color="gray" aria-label={`Actions for ${application.company}`}>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        aria-label={`Actions for ${application.company}`}
+                        onClick={(event) => event.stopPropagation()}
+                      >
                         <Ellipsis size={18} />
                       </ActionIcon>
                     </Menu.Target>

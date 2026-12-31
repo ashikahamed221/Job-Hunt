@@ -21,7 +21,7 @@ function toJob(job) {
     color: 'indigo',
     role: job.role || '',
     location: job.location || '',
-    skillsRequired: Array.isArray(job.skills) ? job.skills.join(', ') : '',
+    skillsRequired: Array.isArray(job.skills) ? job.skills.join('\n') : '',
     applicationLink: job.applyLink || '',
     deadline: job.deadline || '',
     appliedDate: job.appliedDate || '',
@@ -30,13 +30,17 @@ function toJob(job) {
 }
 
 function toPayload(values) {
+  const skills = Array.isArray(values.skillsRequired)
+    ? values.skillsRequired
+    : (values.skillsRequired || '')
+      .split(/\r?\n|[,;•]/)
+      .map((skill) => skill.replace(/^\s*[-*•]\s*/, '').trim())
+      .filter(Boolean);
   const payload = {
     companyName: values.company?.trim(),
     role: values.role?.trim(),
     location: values.location?.trim(),
-    skills: Array.isArray(values.skillsRequired)
-      ? values.skillsRequired
-      : (values.skillsRequired || '').split(',').map((skill) => skill.trim()).filter(Boolean),
+    skills,
     experience: values.experience?.trim(),
     status: statusToApi[values.status] || values.status,
   };
@@ -50,7 +54,8 @@ function toPayload(values) {
     deadline: values.deadline,
   };
   Object.entries(optional).forEach(([key, value]) => {
-    if (value) payload[key] = value;
+    if (key === 'appliedDate' || key === 'deadline') payload[key] = value || null;
+    else if (value) payload[key] = value;
   });
   return payload;
 }

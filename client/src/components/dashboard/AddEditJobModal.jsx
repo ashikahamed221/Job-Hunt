@@ -33,7 +33,7 @@ function createFormValues(application) {
     ctc: application?.ctc || '',
     applicationLink: application?.applicationLink || '',
     jobDescription: application?.jobDescription || '',
-    appliedDate: toDateInputValue(application?.appliedDate) || new Date(),
+    appliedDate: toDateInputValue(application?.appliedDate),
     deadline: toDateInputValue(application?.deadline),
     status: application?.status || 'Saved',
   };
@@ -60,8 +60,7 @@ function validateJob(values) {
 
   const appliedDate = values.appliedDate ? new Date(values.appliedDate) : null;
   const deadlineDate = values.deadline ? new Date(values.deadline) : null;
-  if (!values.appliedDate) errors.appliedDate = 'Choose the applied date.';
-  else if (!appliedDate || Number.isNaN(appliedDate.getTime())) {
+  if (values.appliedDate && (!appliedDate || Number.isNaN(appliedDate.getTime()))) {
     errors.appliedDate = 'Choose a valid applied date.';
   }
   if (!values.status) errors.status = 'Choose an application status.';
@@ -170,10 +169,12 @@ function AddEditJobModal({ opened, application, onClose, onSave, loading = false
               error={errors.location}
               required
             />
-            <TextInput
+            <Textarea
               name="skillsRequired"
               label="Skills Required"
-              placeholder="React, communication, SQL"
+              placeholder="Paste skills one per line, or separate them with commas"
+              minRows={2}
+              autosize
               value={values.skillsRequired}
               onChange={handleInputChange}
             />
@@ -211,12 +212,12 @@ function AddEditJobModal({ opened, application, onClose, onSave, loading = false
             />
             <DateInput
               label="Applied Date"
-              placeholder="Select applied date"
+              placeholder="Select applied date (optional)"
               value={values.appliedDate}
               onChange={(value) => updateField('appliedDate', value)}
               valueFormat="MMM D, YYYY"
               error={errors.appliedDate}
-              required
+              clearable
             />
             <DateInput
               label="Application Deadline"
